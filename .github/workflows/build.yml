@@ -1,9 +1,9 @@
 name: Build APK
 
 on:
-  push:
-    branches: [main, master]
   workflow_dispatch:
+  push:
+    branches: [main]
 
 jobs:
   build:
@@ -11,7 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
@@ -21,6 +21,14 @@ jobs:
           channel: stable
           cache: true
 
+      - name: Create missing Flutter project files
+        run: |
+          flutter create --project-name pharmapos --org com.yourname --platforms=android .
+          flutter pub add sqflite path path_provider mobile_scanner pdf printing share_plus:^10.1.2
+          sed -i '/<application/i\    <uses-permission android:name="android.permission.CAMERA"/>' android/app/src/main/AndroidManifest.xml
+          sed -i 's/minSdk = flutter.minSdkVersion/minSdk = 23/' android/app/build.gradle.kts || true
+          sed -i 's/minSdkVersion flutter.minSdkVersion/minSdkVersion 23/' android/app/build.gradle || true
+
       - run: flutter pub get
       - run: flutter build apk --release
 
@@ -28,3 +36,4 @@ jobs:
         with:
           name: pharmapos-apk
           path: build/app/outputs/flutter-apk/app-release.apk
+          retention-days: 14
